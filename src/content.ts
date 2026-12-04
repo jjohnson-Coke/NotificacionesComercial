@@ -36,6 +36,8 @@ export interface Moment {
   trigger: string;
   /** Canal(es) por los que llega el momento, elegidos según el tipo de comunicación. */
   channels: Channel[];
+  /** «y» (default): llega por todos los canales · «o»: llega por uno de ellos. */
+  channelJoin?: 'y' | 'o';
   /** Momento nuevo en el To Be (no existía en el As Is). */
   isNew?: boolean;
 }
@@ -112,24 +114,24 @@ export const slides = {
   toBe: {
     nav: 'Antes → después',
     label: '2 · ANTES → DESPUÉS (TO BE)',
-    title: 'De 7 correos a 7 momentos claros',
+    title: 'De 7 correos a 8 momentos claros',
     morph: {
       from: 7,
-      to: 7,
+      to: 8,
       fromLabel: 'correos hoy',
       toLabel: 'momentos en el To Be',
-      note: '−1 por fusión de cancelaciones · +1 nuevo: «Tu siguiente paso»',
+      note: '−1 por fusión de cancelaciones · +2 nuevos: «Oferta especial» y «Tu siguiente paso»',
     },
     decisions: [
       {
         label: 'Cambiar canal',
         count: 1,
-        text: 'Presentación del asesor: de correo a WhatsApp o llamada, 15 minutos después de asignar al asesor.',
+        text: 'Presentación del asesor: por WhatsApp o correo, 15 minutos después de asignar al asesor.',
       },
       {
         label: 'Rediseñar',
         count: 2,
-        text: 'Carta de venta con la marca nueva (Salesforce) y confirmación de inscripción y pago.',
+        text: 'Carta de temas con la marca nueva (Salesforce) y confirmación de inscripción y pago.',
       },
       {
         label: 'Automatizar',
@@ -143,18 +145,18 @@ export const slides = {
       },
       {
         label: 'Crear',
-        count: 1,
-        text: '«Tu siguiente paso»: 60 días después de concluir, por correo.',
+        count: 2,
+        text: '«Oferta especial»: 72 horas después de la carta de temas; y «Tu siguiente paso»: 60 días después de concluir. Ambos por correo.',
       },
     ],
-    totalLabel: '= 7 momentos',
+    totalLabel: '= 8 momentos',
     split: {
-      heading: 'Cómo se reparten los 7 momentos',
-      principal: { count: 4, label: 'principales', text: 'todos los reciben' },
+      heading: 'Cómo se reparten los 8 momentos',
+      principal: { count: 5, label: 'principales', text: 'todos los reciben' },
       exception: { count: 3, label: 'excepciones', text: 'solo si ocurre' },
     },
     notes:
-      '≈12 min. Recorrer las 5 decisiones. Seguimos en 7: las 2 cancelaciones se fusionan en 1 y se suma «Tu siguiente paso», nuevo, 60 días después de concluir. Lo más visible: la presentación del asesor deja el correo y pasa a WhatsApp o llamada, 15 minutos después de asignar al asesor. La confirmación de pago es la puerta al Kit de bienvenida de Vivencia (7 días antes del inicio). Pregunta directa: ¿algo de esto no es viable? Nota: la radiografía marca solo 1 correo de Comercial que requiere ajuste, aunque el To Be rediseña 2; aclararlo si sale.',
+      '≈12 min. Recorrer las 5 decisiones. De 7 a 8: las 2 cancelaciones se fusionan en 1 y se suman 2 nuevos: «Oferta especial», 72 horas después de la carta de temas, y «Tu siguiente paso», 60 días después de concluir. Lo más visible: la presentación del asesor llega por WhatsApp o correo, 15 minutos después de asignar al asesor. La confirmación de pago es la puerta al Kit de bienvenida de Vivencia (7 días antes del inicio). Pregunta directa: ¿algo de esto no es viable? Nota: la radiografía marca solo 1 correo de Comercial que requiere ajuste, aunque el To Be rediseña 2; aclararlo si sale.',
   },
 
   timeline: {
@@ -174,11 +176,12 @@ export const slides = {
       {
         stage: 'Exploración',
         team: 'Comercial',
-        declaredCount: 4,
+        declaredCount: 5,
         context: false,
         moments: [
-          { kind: 'P', name: 'Presentación del asesor', trigger: '15 minutos después de asignar al asesor', channels: ['WhatsApp'] },
-          { kind: 'P', name: 'Carta de venta (marca nueva)', trigger: 'al registrar interés en un programa', channels: ['Correo'] },
+          { kind: 'P', name: 'Presentación del asesor', trigger: '15 minutos después de asignar al asesor', channels: ['WhatsApp', 'Correo'], channelJoin: 'o' },
+          { kind: 'P', name: 'Carta de temas (marca nueva)', trigger: 'al registrar interés en un programa', channels: ['Correo'] },
+          { kind: 'P', name: 'Oferta especial', trigger: '72 horas después de la carta de temas', channels: ['Correo'], isNew: true },
           { kind: 'E', name: 'Te falta un paso para apartar tu lugar', trigger: `48${NBSP}h con la solicitud incompleta`, channels: ['Correo', 'WhatsApp'] },
           { kind: 'E', name: 'Reactivación de interés', trigger: 'cuando el prospecto se enfría', channels: ['WhatsApp'] },
         ],
@@ -223,7 +226,7 @@ export const slides = {
     ] as { channel: Channel; rule: string }[],
     newLabel: 'Nuevo',
     notes:
-      '≈3 min. Recorre de izquierda a derecha: qué recibe el prospecto de Comercial, en qué momento y por qué canal. La regla de canal: WhatsApp cuando el mensaje es inmediato y personal, correo cuando es formal o lleva detalle, y Cypher cuando debe quedar constancia en el portal. En gris, lo que llega antes (Marketing) y lo que sigue (Kit de bienvenida de Vivencia). Al final, Comercial vuelve en Continuidad con «Tu siguiente paso», que es nuevo.',
+      '≈3 min. Recorre de izquierda a derecha: qué recibe el prospecto de Comercial, en qué momento y por qué canal. La regla de canal: WhatsApp cuando el mensaje es inmediato y personal, correo cuando es formal o lleva detalle, y Cypher cuando debe quedar constancia en el portal. En gris, lo que llega antes (Marketing) y lo que sigue (Kit de bienvenida de Vivencia). Hay 2 momentos nuevos: «Oferta especial», 72 horas después de la carta de temas, y, al final, «Tu siguiente paso» en Continuidad.',
   },
 
   journey: {
@@ -232,7 +235,7 @@ export const slides = {
     title: 'Un solo journey, cuatro equipos',
     stages: [
       { name: 'Descubrimiento', teams: 'Marketing', highlight: false },
-      { name: 'Exploración', teams: 'Comercial', moments: 4, highlight: true },
+      { name: 'Exploración', teams: 'Comercial', moments: 5, highlight: true },
       { name: 'Definición', teams: 'Comercial', moments: 2, highlight: true },
       { name: 'Vivencia de propuesta de valor', teams: 'Vivencia · Normatividad', highlight: false },
       { name: 'Certificación PIDA', teams: 'Normatividad', highlight: false },

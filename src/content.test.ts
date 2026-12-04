@@ -7,10 +7,10 @@ const commercialMoments = commercialCols.flatMap((c) => c.moments);
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 
 describe('Consistencia lógica de content.ts', () => {
-  it('Línea del tiempo: 4 + 2 + 1 = 7 momentos de Comercial (sin contar contexto)', () => {
+  it('Línea del tiempo: 5 + 2 + 1 = 8 momentos de Comercial (sin contar contexto)', () => {
     expect(commercialCols.map((c) => c.stage)).toEqual(['Exploración', 'Definición', 'Continuidad']);
-    expect(commercialCols.map((c) => c.moments.length)).toEqual([4, 2, 1]);
-    expect(commercialMoments).toHaveLength(7);
+    expect(commercialCols.map((c) => c.moments.length)).toEqual([5, 2, 1]);
+    expect(commercialMoments).toHaveLength(8);
     expect(commercialMoments.every((m) => m.kind !== 'C')).toBe(true);
   });
 
@@ -20,10 +20,10 @@ describe('Consistencia lógica de content.ts', () => {
       .forEach((c) => expect(c.moments.every((m) => m.kind === 'C')).toBe(true));
   });
 
-  it('Principales = 4, excepciones = 3 (4 + 3 = 7)', () => {
+  it('Principales = 5, excepciones = 3 (5 + 3 = 8)', () => {
     const p = commercialMoments.filter((m) => m.kind === 'P').length;
     const e = commercialMoments.filter((m) => m.kind === 'E').length;
-    expect(p).toBe(4);
+    expect(p).toBe(5);
     expect(e).toBe(3);
     expect(toBe.split.principal.count).toBe(p);
     expect(toBe.split.exception.count).toBe(e);
@@ -31,10 +31,10 @@ describe('Consistencia lógica de content.ts', () => {
     expect(toBe.split.heading).toContain(`${p + e} momentos`);
   });
 
-  it('Decisiones: 1 + 2 + 1 + 2 + 1 = 7', () => {
-    expect(toBe.decisions.map((d) => d.count)).toEqual([1, 2, 1, 2, 1]);
+  it('Decisiones: 1 + 2 + 1 + 2 + 2 = 8', () => {
+    expect(toBe.decisions.map((d) => d.count)).toEqual([1, 2, 1, 2, 2]);
     const total = sum(toBe.decisions.map((d) => d.count));
-    expect(total).toBe(7);
+    expect(total).toBe(8);
     expect(total).toBe(toBe.morph.to);
     expect(total).toBe(commercialMoments.length);
     expect(toBe.totalLabel).toContain(String(total));
@@ -42,7 +42,7 @@ describe('Consistencia lógica de content.ts', () => {
     expect(toBe.title).toContain(`${toBe.morph.from} correos`);
   });
 
-  it('«Comercial · N» coincide con los momentos reales y con el journey (Exploración 4, Definición 2, Continuidad 1)', () => {
+  it('«Comercial · N» coincide con los momentos reales y con el journey (Exploración 5, Definición 2, Continuidad 1)', () => {
     commercialCols.forEach((c) => {
       expect(c.declaredCount).toBe(c.moments.length);
       const stage = journey.stages.find((s) => s.name === c.stage);
@@ -52,16 +52,26 @@ describe('Consistencia lógica de content.ts', () => {
       expect(stage!.moments).toBe(c.moments.length);
     });
     const hi = journey.stages.filter((s) => s.highlight);
-    expect(hi.map((s) => [s.name, s.moments])).toEqual([['Exploración', 4], ['Definición', 2], ['Continuidad', 1]]);
-    expect(sum(hi.map((s) => s.moments ?? 0))).toBe(7);
+    expect(hi.map((s) => [s.name, s.moments])).toEqual([['Exploración', 5], ['Definición', 2], ['Continuidad', 1]]);
+    expect(sum(hi.map((s) => s.moments ?? 0))).toBe(8);
     expect(journey.stages).toHaveLength(7);
   });
 
-  it('Momento nuevo: «Tu siguiente paso» en Continuidad, principal y por correo', () => {
-    const nuevos = commercialMoments.filter((m) => m.isNew);
-    expect(nuevos).toHaveLength(1);
-    expect(nuevos[0]).toMatchObject({ name: 'Tu siguiente paso', kind: 'P', channels: ['Correo'] });
-    expect(toBe.decisions.find((d) => d.label === 'Crear')?.count).toBe(1);
+  it('Momentos nuevos: «Oferta especial» (Exploración) y «Tu siguiente paso» (Continuidad), principales y por correo', () => {
+    const nuevos = commercialCols.flatMap((c) => c.moments.filter((m) => m.isNew).map((m) => [c.stage, m.name, m.kind, m.channels]));
+    expect(nuevos).toEqual([
+      ['Exploración', 'Oferta especial', 'P', ['Correo']],
+      ['Continuidad', 'Tu siguiente paso', 'P', ['Correo']],
+    ]);
+    expect(toBe.decisions.find((d) => d.label === 'Crear')?.count).toBe(nuevos.length);
+    // As Is 7 − 1 (fusión de cancelaciones) + nuevos = To Be
+    expect(asIs.commercial.total - 1 + nuevos.length).toBe(toBe.morph.to);
+  });
+
+  it('Oferta especial va justo después de la carta de temas, a las 72 horas', () => {
+    const exp = commercialCols.find((c) => c.stage === 'Exploración')!.moments.map((m) => m.name);
+    expect(exp.indexOf('Oferta especial')).toBe(exp.indexOf('Carta de temas (marca nueva)') + 1);
+    expect(commercialMoments.some((m) => /carta de venta/i.test(m.name))).toBe(false);
   });
 
   it('Canales: todos los momentos tienen al menos uno y solo WhatsApp, Correo o Cypher', () => {
@@ -71,6 +81,8 @@ describe('Consistencia lógica de content.ts', () => {
     });
     const asesor = commercialMoments.find((m) => m.name === 'Presentación del asesor')!;
     expect(asesor.trigger).toContain('15 minutos');
+    expect(asesor.channels).toEqual(['WhatsApp', 'Correo']);
+    expect(asesor.channelJoin).toBe('o');
   });
 
   it('As Is de Comercial: 7 correos; 3 manuales y 1 con ajuste (ambos ≤ 7)', () => {

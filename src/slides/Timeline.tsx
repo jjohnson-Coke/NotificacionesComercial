@@ -25,13 +25,13 @@ function Arrow() {
   );
 }
 
-/** Píldora de canal(es): «Correo + WhatsApp». Cypher va con tinte cian, como constancia en el portal. */
-function ChannelChip({ channels, muted = false }: { channels: Channel[]; muted?: boolean }) {
+/** Píldora de canal(es): «Correo + WhatsApp» (llega por ambos) o «WhatsApp o Correo» (por uno de ellos). Cypher va con tinte cian, como constancia en el portal. */
+function ChannelChip({ channels, join = 'y', muted = false }: { channels: Channel[]; join?: 'y' | 'o'; muted?: boolean }) {
   return (
     <span className={`chip ${muted ? 'muted' : ''}`}>
       {channels.map((ch, i) => (
         <Fragment key={ch}>
-          {i > 0 && <span className="plus">+</span>}
+          {i > 0 && <span className={`plus ${join === 'o' ? 'or' : ''}`}>{join === 'o' ? 'o' : '+'}</span>}
           <span className={`ch ch-${ch.toLowerCase()}`}>{ch}</span>
         </Fragment>
       ))}
@@ -71,10 +71,14 @@ export default function Timeline() {
                     initial={{ opacity: 0, x: reduced ? 0 : -8 }} animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: delay + 0.12, duration: 0.45, ease: EASE }}
                   >
-                    {m.isNew && <span className="badge-new"><i />{s.newLabel}</span>}
-                    <div className="m-name">{m.name}</div>
-                    <div className="m-trigger">{m.trigger}</div>
-                    <ChannelChip channels={m.channels} muted={m.kind === 'C'} />
+                    <div className="m-name">
+                      <span>{m.name}</span>
+                      {m.isNew && <span className="badge-new"><i />{s.newLabel}</span>}
+                    </div>
+                    <div className="m-meta">
+                      <span className="m-trigger">{m.trigger}</span>
+                      <ChannelChip channels={m.channels} join={m.channelJoin} muted={m.kind === 'C'} />
+                    </div>
                   </motion.div>
                 </div>
               );

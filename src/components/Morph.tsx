@@ -8,9 +8,21 @@ const NAVY = '#1A2340';
 const GREY = '#A9B1BE';
 const CYAN = '#00A9CE';
 
-// El «6» tiene dos subtrazos: el de mayor longitud es el contorno exterior; el otro, el hueco.
-const [outer6, hole6] = [...digitPaths['6']].sort((a, b) => b.length - a.length);
-const path7 = digitPaths['7'][0];
+type Digit = keyof typeof digitPaths;
+
+/** Área del rectángulo que envuelve un subtrazo (para distinguir contorno exterior de huecos). */
+function bboxArea(d: string) {
+  const n = (d.match(/-?\d*\.?\d+/g) ?? []).map(Number);
+  const xs = n.filter((_, i) => i % 2 === 0);
+  const ys = n.filter((_, i) => i % 2 === 1);
+  return (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys));
+}
+
+/** Contorno exterior + huecos (0, 4, 6, 8, 9 tienen huecos). */
+function glyph(n: number) {
+  const subs = [...digitPaths[String(n) as Digit]].sort((a, b) => bboxArea(b) - bboxArea(a));
+  return { outer: subs[0], holes: subs.slice(1) };
+}
 
 function Legend({ fromLabel, toLabel, fromOp, toOp }: { fromLabel: string; toLabel: string; fromOp: unknown; toOp: unknown }) {
   return (
@@ -24,81 +36,82 @@ function Legend({ fromLabel, toLabel, fromOp, toOp }: { fromLabel: string; toLab
   );
 }
 
-/** 7 → 7: el 7 gris de hoy se recambia por el 7 cian del To Be (mismo número, otra composición). */
-function Roll({ fromLabel, toLabel, note }: { fromLabel: string; toLabel: string; note?: string }) {
+interface Props { from: number; to: number; fromLabel: string; toLabel: string; note?: string }
+
+/**
+ * Protagonista de la slide 3: la cifra de hoy se transforma en la del To Be
+ * con los contornos reales de Plus Jakarta Sans. Si son iguales, se recambia con un deslizamiento.
+ */
+export function Morph({ from, to, fromLabel, toLabel, note }: Props) {
   const reduced = useReduced();
   const p = useMotionValue(reduced ? 1 : 0);
-  useEffect(() => {
-    if (reduced) return;
-    const c = animate(p, 1, { delay: 0.8, duration: 0.9, ease: EASE });
-    return () => c.stop();
-  }, [p, reduced]);
-  const outY = useTransform(p, [0, 1], reduced ? [0, 0] : [0, -70]);
-  const inY = useTransform(p, [0, 1], reduced ? [0, 0] : [70, 0]);
+  const a = glyph(from);
+  const b = glyph(to);
+  const same = from === to;
+  const interp = useMemo(() => interpolate(a.outer, b.outer, { maxSegmentLength: 3 }), [a.outer, b.outer]);
+
+  const d = useTransform(p, (v) => interp(v));
+  const fill = useTransform(p, [0, 1], [GREY, CYAN]);
+  const holesOutScale = useTransform(p, [0, 0.45], [1, 0]);
+  const holesInScale = useTransform(p, [0.55, 1], [0, 1]);
+  const outY = useTransform(p, [0, 1], [0, -70]);
+  const inY = useTransform(p, [0, 1], [70, 0]);
   const outOp = useTransform(p, [0, 0.6], [1, 0]);
   const inOp = useTransform(p, [0.35, 1], [0, 1]);
   const fromOp = useTransform(p, [0, 1], [1, 0.55]);
   const toOp = useTransform(p, [0, 1], [0.45, 1]);
   const noteOp = useTransform(p, [0.7, 1], [0, 1]);
+
+  useEffect(() => {
+    if (reduced) return;
+    const c = animate(p, 1, same ? { delay: 0.8, duration: 0.9, ease: EASE } : { delay: 0.8, duration: 1.1, ease: [0.65, 0, 0.35, 1] });
+    return () => c.stop();
+  }, [p, reduced, same]);
+
+  const holeStyle = { transformBox: 'fill-box' as const, transformOrigin: 'center' };
+  const label = `${from} ${fromLabel}, ${to} ${toLabel}`;
+
+  let art;
+  if (reduced) {
+    // Movimiento reducido: solo fades.
+    art = (
+      <svg width="330" height="440" viewBox="0 0 300 400" role="img" aria-label={label}>
+        <motion.g initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ delay: 0.6, duration: 0.6 }}>
+          <path d={a.outer} fill={GREY} />
+          {a.holes.map((h) => <path key={h} d={h} fill={NAVY} />)}
+        </motion.g>
+        <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6, duration: 0.6 }}>
+          <path d={b.outer} fill={CYAN} />
+          {b.holes.map((h) => <path key={h} d={h} fill={NAVY} />)}
+        </motion.g>
+      </svg>
+    );
+  } else if (same) {
+    art = (
+      <div style={{ position: 'relative', width: 330, height: 440, overflow: 'hidden' }} role="img" aria-label={label}>
+        {[{ g: a, c: GREY, y: outY, o: outOp }, { g: b, c: CYAN, y: inY, o: inOp }].map(({ g, c, y, o }, i) => (
+          <motion.svg key={i} width="330" height="440" viewBox="0 0 300 400" style={{ position: 'absolute', inset: 0, y, opacity: o }}>
+            <path d={g.outer} fill={c} />
+            {g.holes.map((h) => <path key={h} d={h} fill={NAVY} />)}
+          </motion.svg>
+        ))}
+      </div>
+    );
+  } else {
+    art = (
+      <svg width="330" height="440" viewBox="0 0 300 400" role="img" aria-label={label}>
+        <motion.path d={d} style={{ fill }} />
+        {a.holes.map((h) => <motion.path key={`a${h}`} d={h} fill={NAVY} style={{ ...holeStyle, scale: holesOutScale }} />)}
+        {b.holes.map((h) => <motion.path key={`b${h}`} d={h} fill={NAVY} style={{ ...holeStyle, scale: holesInScale }} />)}
+      </svg>
+    );
+  }
+
   return (
     <>
-      <div style={{ position: 'relative', width: 330, height: 440, overflow: 'hidden' }} role="img" aria-label="7 correos hoy, 7 momentos en el To Be">
-        <motion.svg width="330" height="440" viewBox="0 0 300 400" style={{ position: 'absolute', inset: 0, y: outY, opacity: outOp }}>
-          <path d={path7} fill={GREY} />
-        </motion.svg>
-        <motion.svg width="330" height="440" viewBox="0 0 300 400" style={{ position: 'absolute', inset: 0, y: inY, opacity: inOp }}>
-          <path d={path7} fill={CYAN} />
-        </motion.svg>
-      </div>
+      {art}
       <Legend fromLabel={fromLabel} toLabel={toLabel} fromOp={fromOp} toOp={toOp} />
       {note && <motion.div className="morph-note" style={{ opacity: noteOp }}>{note}</motion.div>}
     </>
   );
-}
-
-/** 7 → 6: el 7 se transforma en 6 con los contornos reales de la tipografía. */
-function Shape({ fromLabel, toLabel, note }: { fromLabel: string; toLabel: string; note?: string }) {
-  const reduced = useReduced();
-  const p = useMotionValue(reduced ? 1 : 0);
-  const interp = useMemo(() => interpolate(path7, outer6, { maxSegmentLength: 3 }), []);
-  const d = useTransform(p, (v) => interp(v));
-  const fill = useTransform(p, [0, 1], [GREY, CYAN]);
-  const holeScale = useTransform(p, [0.55, 1], [0, 1]);
-  const fromOp = useTransform(p, [0, 1], [1, 0.55]);
-  const toOp = useTransform(p, [0, 1], [0.45, 1]);
-  useEffect(() => {
-    if (reduced) return;
-    const c = animate(p, 1, { delay: 0.8, duration: 1.0, ease: [0.65, 0, 0.35, 1] });
-    return () => c.stop();
-  }, [p, reduced]);
-  return (
-    <>
-      <svg width="330" height="440" viewBox="0 0 300 400" role="img" aria-label="7 correos hoy se convierten en 6 momentos">
-        {reduced ? (
-          <>
-            <motion.path d={path7} fill={GREY} initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ delay: 0.6, duration: 0.6 }} />
-            <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6, duration: 0.6 }}>
-              <path d={outer6} fill={CYAN} />
-              <path d={hole6} fill={NAVY} />
-            </motion.g>
-          </>
-        ) : (
-          <>
-            <motion.path d={d} style={{ fill }} />
-            <motion.path d={hole6} fill={NAVY} style={{ scale: holeScale, transformBox: 'fill-box', transformOrigin: 'center' }} />
-          </>
-        )}
-      </svg>
-      <Legend fromLabel={fromLabel} toLabel={toLabel} fromOp={fromOp} toOp={toOp} />
-      {note && <div className="morph-note">{note}</div>}
-    </>
-  );
-}
-
-/** Protagonista de la slide 3. Elige la animación según las cifras de content.ts. */
-export function Morph({ from, to, fromLabel, toLabel, note }: { from: number; to: number; fromLabel: string; toLabel: string; note?: string }) {
-  if (from === 7 && to === 6) return <Shape fromLabel={fromLabel} toLabel={toLabel} note={note} />;
-  if (from === to && from === 7) return <Roll fromLabel={fromLabel} toLabel={toLabel} note={note} />;
-  // Cualquier otra combinación: cifra final estática (solo hay contornos de 7 y 6).
-  return <div className="morph-fallback">{to}</div>;
 }
