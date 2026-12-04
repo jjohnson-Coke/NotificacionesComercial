@@ -11,7 +11,7 @@ export default function ToBe() {
     <Frame label={s.label} title={s.title}>
       <div className="tobe">
         <Item className="morph-panel">
-          <Morph fromLabel={s.morph.fromLabel} toLabel={s.morph.toLabel} />
+          <Morph {...s.morph} />
         </Item>
         <div className="decisions">
           {s.decisions.map((d, i) => (

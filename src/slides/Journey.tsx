@@ -35,14 +35,14 @@ export default function Journey() {
             <div className="j-name">{st.name}</div>
             <div className="j-team">{st.teams}</div>
             {st.moments !== undefined && (
-              <div className="j-moments"><b><CountUp to={st.moments} delay={0.6} duration={0.7} /></b><span>momentos</span></div>
+              <div className="j-moments"><b><CountUp to={st.moments} delay={0.6} duration={0.7} /></b><span>{st.moments === 1 ? 'momento' : 'momentos'}</span></div>
             )}
           </Item>,
         ])}
       </div>
 
       <Item className="asks-head">{s.asksHeading}</Item>
-      <div className="grid4">
+      <div className="grid2">
         {s.asks.map((a, i) => (
           <Item key={a.title} className="card ask">
             <div className="ask-num">{String(i + 1).padStart(2, '0')}</div>

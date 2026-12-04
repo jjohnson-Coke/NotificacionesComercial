@@ -1,5 +1,6 @@
+import { Fragment } from 'react';
 import { motion } from 'framer-motion';
-import { slides } from '../content';
+import { slides, type Channel } from '../content';
 import { Frame } from '../components/Frame';
 import { EASE, Item, useReduced } from '../components/motion';
 
@@ -21,6 +22,20 @@ function Arrow() {
         <path d="M3 4 L15 13 L3 22" stroke="#A9B1BE" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
       </motion.svg>
     </div>
+  );
+}
+
+/** Píldora de canal(es): «Correo + WhatsApp». Cypher va con tinte cian, como constancia en el portal. */
+function ChannelChip({ channels, muted = false }: { channels: Channel[]; muted?: boolean }) {
+  return (
+    <span className={`chip ${muted ? 'muted' : ''}`}>
+      {channels.map((ch, i) => (
+        <Fragment key={ch}>
+          {i > 0 && <span className="plus">+</span>}
+          <span className={`ch ch-${ch.toLowerCase()}`}>{ch}</span>
+        </Fragment>
+      ))}
+    </span>
   );
 }
 
@@ -56,9 +71,10 @@ export default function Timeline() {
                     initial={{ opacity: 0, x: reduced ? 0 : -8 }} animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: delay + 0.12, duration: 0.45, ease: EASE }}
                   >
+                    {m.isNew && <span className="badge-new"><i />{s.newLabel}</span>}
                     <div className="m-name">{m.name}</div>
                     <div className="m-trigger">{m.trigger}</div>
-                    {m.channel && <span className="chip">{m.channel}</span>}
+                    <ChannelChip channels={m.channels} muted={m.kind === 'C'} />
                   </motion.div>
                 </div>
               );
@@ -67,9 +83,17 @@ export default function Timeline() {
         ))}
       </div>
       <Item className="legend">
-        <span><i className="lg" style={{ background: '#00A9CE' }} />{s.legend.principal}</span>
-        <span><i className="lg mline E" style={{ position: 'static' }} />{s.legend.exception}</span>
-        <span><i className="lg" style={{ background: '#A9B1BE' }} />{s.legend.context}</span>
+        <div className="legend-row">
+          <span><i className="lg" style={{ background: '#00A9CE' }} />{s.legend.principal}</span>
+          <span><i className="lg mline E" style={{ position: 'static' }} />{s.legend.exception}</span>
+          <span><i className="lg" style={{ background: '#A9B1BE' }} />{s.legend.context}</span>
+        </div>
+        <div className="legend-row channels">
+          <b>Canal según el mensaje</b>
+          {s.channelRules.map((r) => (
+            <span key={r.channel}><ChannelChip channels={[r.channel]} />{r.rule}</span>
+          ))}
+        </div>
       </Item>
     </Frame>
   );

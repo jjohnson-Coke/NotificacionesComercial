@@ -13,7 +13,7 @@ export const pct = (n: number) => `${n}${NBSP}%`;
 /* ───────────── Constantes editables ───────────── */
 
 /** Fecha límite de validación. Mientras sea `null`, se muestra «[fecha]» resaltado en violeta. */
-export const FECHA_VALIDACION: string | null = null;
+export const FECHA_VALIDACION: string | null = '9 de diciembre';
 
 /* ───────────── Marca ───────────── */
 
@@ -26,11 +26,18 @@ export const brand = {
 
 export type MomentKind = 'P' | 'E' | 'C'; // Principal · Excepción · Contexto (otro equipo)
 
+/** Los únicos canales del journey. */
+export const CHANNELS = ['WhatsApp', 'Correo', 'Cypher'] as const;
+export type Channel = (typeof CHANNELS)[number];
+
 export interface Moment {
   kind: MomentKind;
   name: string;
   trigger: string;
-  channel?: string;
+  /** Canal(es) por los que llega el momento, elegidos según el tipo de comunicación. */
+  channels: Channel[];
+  /** Momento nuevo en el To Be (no existía en el As Is). */
+  isNew?: boolean;
 }
 
 export interface TimelineColumn {
@@ -105,13 +112,19 @@ export const slides = {
   toBe: {
     nav: 'Antes → después',
     label: '2 · ANTES → DESPUÉS (TO BE)',
-    title: 'De 7 correos a 6 momentos claros',
-    morph: { from: 7, to: 6, fromLabel: 'correos hoy', toLabel: 'momentos en el To Be' },
+    title: 'De 7 correos a 7 momentos claros',
+    morph: {
+      from: 7,
+      to: 7,
+      fromLabel: 'correos hoy',
+      toLabel: 'momentos en el To Be',
+      note: '−1 por fusión de cancelaciones · +1 nuevo: «Tu siguiente paso»',
+    },
     decisions: [
       {
         label: 'Cambiar canal',
         count: 1,
-        text: `Presentación del asesor: de correo a WhatsApp o llamada en las primeras 24${NBSP}h.`,
+        text: 'Presentación del asesor: de correo a WhatsApp o llamada, 15 minutos después de asignar al asesor.',
       },
       {
         label: 'Rediseñar',
@@ -128,15 +141,20 @@ export const slides = {
         count: 2,
         text: 'Reactivación de interés, y cancelación o reprogramación con opciones (hoy 2 correos, mañana 1).',
       },
+      {
+        label: 'Crear',
+        count: 1,
+        text: '«Tu siguiente paso»: 60 días después de concluir, por correo.',
+      },
     ],
-    totalLabel: '= 6 momentos',
+    totalLabel: '= 7 momentos',
     split: {
-      heading: 'Cómo se reparten los 6 momentos',
-      principal: { count: 3, label: 'principales', text: 'todos los reciben' },
+      heading: 'Cómo se reparten los 7 momentos',
+      principal: { count: 4, label: 'principales', text: 'todos los reciben' },
       exception: { count: 3, label: 'excepciones', text: 'solo si ocurre' },
     },
     notes:
-      '≈12 min. Recorrer las 4 decisiones. Lo más visible: la presentación del asesor deja el correo y pasa a WhatsApp o llamada. La confirmación de pago es la puerta al Kit de bienvenida de Vivencia (7 días antes del inicio). Pregunta directa: ¿algo de esto no es viable? Nota: la radiografía marca solo 1 correo de Comercial que requiere ajuste, aunque el To Be rediseña 2; aclararlo si sale.',
+      '≈12 min. Recorrer las 5 decisiones. Seguimos en 7: las 2 cancelaciones se fusionan en 1 y se suma «Tu siguiente paso», nuevo, 60 días después de concluir. Lo más visible: la presentación del asesor deja el correo y pasa a WhatsApp o llamada, 15 minutos después de asignar al asesor. La confirmación de pago es la puerta al Kit de bienvenida de Vivencia (7 días antes del inicio). Pregunta directa: ¿algo de esto no es viable? Nota: la radiografía marca solo 1 correo de Comercial que requiere ajuste, aunque el To Be rediseña 2; aclararlo si sale.',
   },
 
   timeline: {
@@ -150,7 +168,7 @@ export const slides = {
         subtitle: 'antes de ti',
         context: true,
         moments: [
-          { kind: 'C', name: 'Flujo único de Marketing', trigger: '6 correos al descargar el folleto o pedir asesor' },
+          { kind: 'C', name: 'Flujo único de Marketing', trigger: '6 correos al descargar el folleto o pedir asesor', channels: ['Correo'] },
         ],
       },
       {
@@ -159,10 +177,10 @@ export const slides = {
         declaredCount: 4,
         context: false,
         moments: [
-          { kind: 'P', name: 'Presentación del asesor', trigger: `primeras 24${NBSP}h tras asignar asesor`, channel: 'WhatsApp o llamada' },
-          { kind: 'P', name: 'Carta de venta (marca nueva)', trigger: 'al registrar interés en un programa' },
-          { kind: 'E', name: 'Te falta un paso para apartar tu lugar', trigger: `48${NBSP}h con la solicitud incompleta` },
-          { kind: 'E', name: 'Reactivación de interés', trigger: 'cuando el prospecto se enfría' },
+          { kind: 'P', name: 'Presentación del asesor', trigger: '15 minutos después de asignar al asesor', channels: ['WhatsApp'] },
+          { kind: 'P', name: 'Carta de venta (marca nueva)', trigger: 'al registrar interés en un programa', channels: ['Correo'] },
+          { kind: 'E', name: 'Te falta un paso para apartar tu lugar', trigger: `48${NBSP}h con la solicitud incompleta`, channels: ['Correo', 'WhatsApp'] },
+          { kind: 'E', name: 'Reactivación de interés', trigger: 'cuando el prospecto se enfría', channels: ['WhatsApp'] },
         ],
       },
       {
@@ -171,8 +189,8 @@ export const slides = {
         declaredCount: 2,
         context: false,
         moments: [
-          { kind: 'P', name: 'Confirmación de inscripción y pago', trigger: 'al registrarse el pago' },
-          { kind: 'E', name: 'Cancelación o reprogramación con opciones', trigger: 'si el programa se cancela o reprograma' },
+          { kind: 'P', name: 'Confirmación de inscripción y pago', trigger: 'al registrarse el pago', channels: ['Correo', 'Cypher'] },
+          { kind: 'E', name: 'Cancelación o reprogramación con opciones', trigger: 'si el programa se cancela o reprograma', channels: ['Correo', 'WhatsApp'] },
         ],
       },
       {
@@ -180,7 +198,16 @@ export const slides = {
         team: 'Vivencia',
         subtitle: 'lo que sigue',
         context: true,
-        moments: [{ kind: 'C', name: 'Kit de bienvenida', trigger: '7 días antes del inicio' }],
+        moments: [{ kind: 'C', name: 'Kit de bienvenida', trigger: '7 días antes del inicio', channels: ['Correo'] }],
+      },
+      {
+        stage: 'Continuidad',
+        team: 'Comercial',
+        declaredCount: 1,
+        context: false,
+        moments: [
+          { kind: 'P', name: 'Tu siguiente paso', trigger: '60 días después de concluir', channels: ['Correo'], isNew: true },
+        ],
       },
     ] as TimelineColumn[],
     legend: {
@@ -188,8 +215,15 @@ export const slides = {
       exception: 'Línea punteada: excepción, solo si ocurre',
       context: 'Gris: otros equipos, como contexto',
     },
+    /** Regla de canal: por qué cada momento va por donde va. */
+    channelRules: [
+      { channel: 'WhatsApp', rule: 'inmediato y personal' },
+      { channel: 'Correo', rule: 'formal y con detalle' },
+      { channel: 'Cypher', rule: 'constancia en el portal' },
+    ] as { channel: Channel; rule: string }[],
+    newLabel: 'Nuevo',
     notes:
-      '≈3 min. Recorre de izquierda a derecha: qué recibe el prospecto de Comercial y en qué momento. En gris, lo que llega antes (Marketing) y lo que sigue (Kit de bienvenida de Vivencia).',
+      '≈3 min. Recorre de izquierda a derecha: qué recibe el prospecto de Comercial, en qué momento y por qué canal. La regla de canal: WhatsApp cuando el mensaje es inmediato y personal, correo cuando es formal o lleva detalle, y Cypher cuando debe quedar constancia en el portal. En gris, lo que llega antes (Marketing) y lo que sigue (Kit de bienvenida de Vivencia). Al final, Comercial vuelve en Continuidad con «Tu siguiente paso», que es nuevo.',
   },
 
   journey: {
@@ -203,18 +237,16 @@ export const slides = {
       { name: 'Vivencia de propuesta de valor', teams: 'Vivencia · Normatividad', highlight: false },
       { name: 'Certificación PIDA', teams: 'Normatividad', highlight: false },
       { name: 'Cierre y reconocimiento', teams: 'Normatividad', highlight: false },
-      { name: 'Continuidad', teams: 'Vivencia', highlight: false },
+      { name: 'Continuidad', teams: 'Vivencia · Comercial', moments: 1, highlight: true },
     ] as JourneyStage[],
     asksHeading: 'Lo que necesitamos de Comercial',
     asks: [
-      { title: 'Validar las fichas', text: 'Revisar en «VERSIÓN PULIDA» tus 6 momentos y marcar lo que no sea viable.' },
       { title: 'Confirmar dueños', text: 'Un responsable por cada envío, sin correos huérfanos.' },
-      { title: 'Priorizar', text: 'Definir con qué cambios arrancamos y cuáles necesitan apoyo de plataforma.' },
       // «{fecha}» se reemplaza por FECHA_VALIDACION (o «[fecha]» resaltado si es null).
       { title: 'Fecha de validación', text: 'Respuesta del equipo a más tardar el {fecha}.' },
     ],
     notes:
-      '≈10 min. Comercial ocupa Exploración y Definición. Cerrar con los acuerdos y una fecha de validación.',
+      `≈10 min. Comercial ocupa Exploración y Definición, y vuelve en Continuidad con «Tu siguiente paso». Cerrar con los acuerdos: un dueño por envío y la respuesta del equipo a más tardar el ${FECHA_VALIDACION ?? '[fecha]'}.`,
   },
 };
 
