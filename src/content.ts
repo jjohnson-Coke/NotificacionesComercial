@@ -114,7 +114,7 @@ export const slides = {
   toBe: {
     nav: 'Antes → después',
     label: '2 · ANTES → DESPUÉS (TO BE)',
-    title: 'De 7 correos a 8 momentos claros',
+    title: 'De 7 correos hoy a 8 momentos claros',
     morph: {
       from: 7,
       to: 8,
